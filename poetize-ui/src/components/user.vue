@@ -18,9 +18,14 @@
             <h1>注册</h1>
             <input v-model="username" type="text" maxlength="30" placeholder="用户名">
             <input v-model="password" type="password" maxlength="30" placeholder="密码">
-            <input v-model="email" type="email" placeholder="邮箱">
-            <input v-model="code" type="text" placeholder="验证码" disabled>
-            <a style="margin: 0" href="#" @click="changeDialog('邮箱验证码')">获取验证码</a>
+            <input v-model="email" type="email" placeholder="邮箱（可选）" v-if="!directRegister">
+            <input v-model="email" type="email" placeholder="邮箱（可选）" v-else>
+            <input v-model="code" type="text" placeholder="验证码" disabled v-if="!directRegister">
+            <div style="display: flex; align-items: center; margin: 10px 0;">
+              <input type="checkbox" id="directRegister" v-model="directRegister" style="margin-right: 5px;">
+              <label for="directRegister" style="font-size: 14px; color: #666;">快速注册（无需验证码）</label>
+            </div>
+            <a style="margin: 0" href="#" @click="changeDialog('邮箱验证码')" v-if="!directRegister">获取验证码</a>
             <button @click="regist()">注册</button>
           </div>
         </div>
@@ -225,7 +230,8 @@
         dialogTitle: "",
         codeString: "验证码",
         passwordFlag: null,
-        intervalCode: null
+        intervalCode: null,
+        directRegister: false
       }
     },
     computed: {},
@@ -283,20 +289,23 @@
           return;
         }
 
-        if (this.dialogTitle === "邮箱验证码" && this.$common.isEmpty(this.email)) {
-          this.$message({
-            message: "请输入邮箱！",
-            type: "error"
-          });
-          return false;
-        }
+        // 直接注册模式的验证逻辑
+        if (!this.directRegister) {
+          if (this.dialogTitle === "邮箱验证码" && this.$common.isEmpty(this.email)) {
+            this.$message({
+              message: "请输入邮箱！",
+              type: "error"
+            });
+            return false;
+          }
 
-        if (this.$common.isEmpty(this.code)) {
-          this.$message({
-            message: "请输入验证码！",
-            type: "error"
-          });
-          return;
+          if (this.$common.isEmpty(this.code)) {
+            this.$message({
+              message: "请输入验证码！",
+              type: "error"
+            });
+            return;
+          }
         }
 
         if (this.username.indexOf(" ") !== -1 || this.password.indexOf(" ") !== -1) {
@@ -309,12 +318,21 @@
 
         let user = {
           username: this.username.trim(),
-          code: this.code.trim(),
-          password: this.$common.encrypt(this.password.trim())
+          password: this.$common.encrypt(this.password.trim()),
+          directRegister: this.directRegister
         };
 
-        if (this.dialogTitle === "邮箱验证码") {
-          user.email = this.email;
+        // 只有在非直接注册模式下才需要验证码
+        if (!this.directRegister) {
+          user.code = this.code.trim();
+          if (this.dialogTitle === "邮箱验证码") {
+            user.email = this.email;
+          }
+        } else {
+          // 直接注册模式下，如果填写了邮箱就传递
+          if (!this.$common.isEmpty(this.email)) {
+            user.email = this.email.trim();
+          }
         }
 
         this.$http.post(this.$constant.baseURL + "/user/regist", user)

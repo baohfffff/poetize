@@ -45,4 +45,7 @@ public class UserVO {
     private String accessToken;
 
     private String code;
+    
+    // 是否直接注册（不需要邮箱验证码）
+    private Boolean directRegister = false;
 }
