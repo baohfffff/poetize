@@ -166,24 +166,35 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             return PoetryResult.fail("用户名不能包含@！");
         }
 
-        if (StringUtils.hasText(user.getPhoneNumber()) && StringUtils.hasText(user.getEmail())) {
-            return PoetryResult.fail("手机号与邮箱只能选择其中一个！");
-        }
+        // 检查是否为直接注册模式
+        boolean isDirectRegister = user.getDirectRegister() != null && user.getDirectRegister();
+        
+        if (!isDirectRegister) {
+            // 原有验证码注册逻辑
+            if (StringUtils.hasText(user.getPhoneNumber()) && StringUtils.hasText(user.getEmail())) {
+                return PoetryResult.fail("手机号与邮箱只能选择其中一个！");
+            }
 
-        if (StringUtils.hasText(user.getPhoneNumber())) {
-            Integer codeCache = (Integer) PoetryCache.get(CommonConst.FORGET_PASSWORD + user.getPhoneNumber() + "_1");
-            if (codeCache == null || codeCache != Integer.parseInt(user.getCode())) {
-                return PoetryResult.fail("验证码错误！");
+            if (StringUtils.hasText(user.getPhoneNumber())) {
+                Integer codeCache = (Integer) PoetryCache.get(CommonConst.FORGET_PASSWORD + user.getPhoneNumber() + "_1");
+                if (codeCache == null || codeCache != Integer.parseInt(user.getCode())) {
+                    return PoetryResult.fail("验证码错误！");
+                }
+                PoetryCache.remove(CommonConst.FORGET_PASSWORD + user.getPhoneNumber() + "_1");
+            } else if (StringUtils.hasText(user.getEmail())) {
+                Integer codeCache = (Integer) PoetryCache.get(CommonConst.FORGET_PASSWORD + user.getEmail() + "_2");
+                if (codeCache == null || codeCache != Integer.parseInt(user.getCode())) {
+                    return PoetryResult.fail("验证码错误！");
+                }
+                PoetryCache.remove(CommonConst.FORGET_PASSWORD + user.getEmail() + "_2");
+            } else {
+                return PoetryResult.fail("请输入邮箱或手机号！");
             }
-            PoetryCache.remove(CommonConst.FORGET_PASSWORD + user.getPhoneNumber() + "_1");
-        } else if (StringUtils.hasText(user.getEmail())) {
-            Integer codeCache = (Integer) PoetryCache.get(CommonConst.FORGET_PASSWORD + user.getEmail() + "_2");
-            if (codeCache == null || codeCache != Integer.parseInt(user.getCode())) {
-                return PoetryResult.fail("验证码错误！");
-            }
-            PoetryCache.remove(CommonConst.FORGET_PASSWORD + user.getEmail() + "_2");
         } else {
-            return PoetryResult.fail("请输入邮箱或手机号！");
+            // 直接注册模式：邮箱和手机号都是可选的，但至少要有一个或者都不填
+            if (StringUtils.hasText(user.getPhoneNumber()) && StringUtils.hasText(user.getEmail())) {
+                return PoetryResult.fail("手机号与邮箱只能选择其中一个！");
+            }
         }
 
 

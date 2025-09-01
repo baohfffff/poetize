@@ -31,8 +31,31 @@ Vue.prototype.$constant = constant
 
 Vue.config.productionTip = false
 
+// 加载自定义CSS
+function loadCustomCss() {
+  http.get(constant.baseURL + "/sysConfig/listSysConfig", {}, false)
+    .then((res) => {
+      if (res.data && res.data['website.custom.css']) {
+        const customCss = res.data['website.custom.css'];
+        if (customCss && customCss.trim()) {
+          const style = document.createElement('style');
+          style.id = 'custom-css-style';
+          style.textContent = customCss;
+          document.head.appendChild(style);
+        }
+      }
+    })
+    .catch((error) => {
+      console.error("加载自定义CSS失败:", error);
+    });
+}
+
 new Vue({
   router,
   store,
-  render: h => h(App)
+  render: h => h(App),
+  created() {
+    // 在应用启动时加载自定义CSS
+    loadCustomCss();
+  }
 }).$mount('#app')
